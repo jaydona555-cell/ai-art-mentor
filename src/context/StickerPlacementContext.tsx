@@ -30,7 +30,7 @@ const StickerPlacementContext = createContext<StickerPlacementContextValue | nul
 
 export function StickerPlacementProvider({ children }: { children: ReactNode }) {
   const [stickers, setStickers] = useState<PlacedSticker[]>([]);
-  const hydrated = useRef(false);
+  const [hydratedReady, setHydratedReady] = useState(false);
 
   // Load persisted stickers after hydration so SSR markup stays stable.
   useEffect(() => {
@@ -40,11 +40,11 @@ export function StickerPlacementProvider({ children }: { children: ReactNode }) 
     } catch {
       // ignore
     }
-    hydrated.current = true;
+    setHydratedReady(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydratedReady) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stickers));
     } catch {

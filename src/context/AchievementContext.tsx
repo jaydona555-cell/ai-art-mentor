@@ -130,7 +130,7 @@ export function AchievementProvider({ children }: { children: ReactNode }) {
     streakMilestonesReached: [],
     pendingStreakMilestone: null,
   });
-  const hydrated = useRef(false);
+  const [hydratedReady, setHydratedReady] = useState(false);
 
   const [newlyEarnedBadge, setNewlyEarnedBadge] = useState<Badge | null>(null);
 
@@ -157,11 +157,11 @@ export function AchievementProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore
     }
-    hydrated.current = true;
+    setHydratedReady(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydratedReady) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         totalUploads: state.totalUploads,

@@ -57,7 +57,7 @@ const AccessibilityContext = createContext<AccessibilityContextValue | null>(nul
 
 export function AccessibilityProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AccessibilityState>(DEFAULT_STATE);
-  const hydrated = useRef(false);
+  const [hydratedReady, setHydratedReady] = useState(false);
 
   // Load persisted settings after hydration so SSR markup stays stable.
   useEffect(() => {
@@ -67,11 +67,11 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore
     }
-    hydrated.current = true;
+    setHydratedReady(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydratedReady) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {

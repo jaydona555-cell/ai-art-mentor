@@ -130,7 +130,7 @@ const LearningProfileContext = createContext<LearningProfileContextValue | null>
 export function LearningProfileProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LearningProfile>(DEFAULT_PROFILE);
   const [profileLoaded, setProfileLoaded] = useState(false);
-  const hydrated = useRef(false);
+  const [hydratedReady, setHydratedReady] = useState(false);
 
   // Load persisted profile after hydration so SSR markup stays stable.
   useEffect(() => {
@@ -140,12 +140,12 @@ export function LearningProfileProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore
     }
-    hydrated.current = true;
+    setHydratedReady(true);
     setProfileLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydratedReady) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {

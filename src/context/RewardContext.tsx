@@ -25,7 +25,8 @@ export type ShopItem =
   | "streak-freeze"
   | "sticker-pack-botanical"
   | "sticker-pack-celestial"
-  | "narrator-voice";
+  | "narrator-voice"
+  | (string & {});
 
 
 export interface UnlockState {
@@ -129,7 +130,7 @@ const RewardContext = createContext<RewardContextValue | null>(null);
 
 export function RewardProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<RewardState>(DEFAULT_STATE);
-  const hydrated = useRef(false);
+  const [hydratedReady, setHydratedReady] = useState(false);
 
   const [newlyUnlocked, setNewlyUnlocked] = useState<string | null>(null);
 
@@ -152,11 +153,11 @@ export function RewardProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore
     }
-    hydrated.current = true;
+    setHydratedReady(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydratedReady) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         tokens: state.tokens,

@@ -1,283 +1,57 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Coins, Check, Lock, Sparkles, Mountain, Palette, Wand2, Loader2,
   Music, Brush, Frame, Star, Search, Droplet, Grid3x3, BookOpen, Download,
-  Snowflake, Flower2, Moon, Volume2, Landmark, Waves,
+  Snowflake, Flower2, Moon, Volume2, Landmark, Waves, SlidersHorizontal,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { useReward, type ShopBackground, type ShopItem } from "@/context/RewardContext";
 
-type Category = "all" | "backgrounds" | "tools" | "cosmetic";
+const ICONS: Record<string, typeof Coins> = {
+  Coins, Sparkles, Mountain, Palette, Wand2, Music, Brush, Frame, Star, Droplet,
+  Grid3x3, BookOpen, Download, Snowflake, Flower2, Moon, Volume2, Landmark, Waves,
+};
 
-interface ShopItemDef {
-  id: string;
+// Backgrounds with a rendered scene; other "background" products are owned as collectibles.
+const LIVE_BACKGROUNDS: ShopBackground[] = [
+  "greek-mythology", "chinese-art", "renaissance-atelier", "ukiyo-e", "art-deco", "cosmic-observatory",
+];
+
+export interface Product {
+  slug: string;
   name: string;
   description: string;
   cost: number;
-  icon: typeof Coins;
+  category: string;
+  medium: string;
+  kind: string;
+  icon: string;
   accent: string;
-  type: "background" | "item";
-  value: string;
-  category: Category;
-  badge?: string;
+  rarity: string;
+  badge: string | null;
+  featured: boolean;
+  sort_order: number;
 }
 
-const SHOP_ITEMS: ShopItemDef[] = [
-  {
-    id: "greek-mythology",
-    name: "Greek Mythology",
-    description: "Marble textures with Olympian motifs and gold accents. Transform your studio into a temple of the arts.",
-    cost: 75,
-    icon: Mountain,
-    accent: "from-amber-400 to-yellow-600",
-    type: "background",
-    value: "greek-mythology",
-    category: "backgrounds",
-  },
-  {
-    id: "chinese-art",
-    name: "Chinese Art",
-    description: "Brush-stroke landscapes with jade greens and ink-wash styling inspired by classical Chinese painting.",
-    cost: 75,
-    icon: Palette,
-    accent: "from-emerald-600 to-teal-800",
-    type: "background",
-    value: "chinese-art",
-    category: "backgrounds",
-  },
-  {
-    id: "renaissance-atelier",
-    name: "Renaissance Atelier",
-    description: "Warm linen canvas texture and candlelit ochres — the workshop of the old masters.",
-    cost: 85,
-    icon: Landmark,
-    accent: "from-amber-600 to-orange-800",
-    type: "background",
-    value: "renaissance-atelier",
-    category: "backgrounds",
-  },
-  {
-    id: "ukiyo-e",
-    name: "Ukiyo-e Waves",
-    description: "Japanese woodblock waves in indigo and mist. Calm, rhythmic, and endlessly inspiring.",
-    cost: 85,
-    icon: Waves,
-    accent: "from-sky-500 to-indigo-700",
-    type: "background",
-    value: "ukiyo-e",
-    category: "backgrounds",
-  },
-  {
-    id: "art-deco",
-    name: "Art Deco Gold",
-    description: "Geometric gilded diamonds and champagne tones from the roaring twenties.",
-    cost: 90,
-    icon: Frame,
-    accent: "from-yellow-500 to-amber-700",
-    type: "background",
-    value: "art-deco",
-    category: "backgrounds",
-  },
-  {
-    id: "cosmic-observatory",
-    name: "Cosmic Observatory",
-    description: "A deep midnight sky scattered with stars for late-night studio sessions.",
-    cost: 110,
-    icon: Moon,
-    accent: "from-indigo-700 to-purple-900",
-    type: "background",
-    value: "cosmic-observatory",
-    category: "backgrounds",
-    badge: "New",
-  },
-  {
-    id: "generate-masterpiece",
-    name: "Generate Masterpiece",
-    description: "Commission the AI to generate a unique master image inspired by your past artwork styles. A one-of-a-kind reward.",
-    cost: 100,
-    icon: Wand2,
-    accent: "from-purple-500 to-fuchsia-600",
-    type: "item",
-    value: "generate-masterpiece",
-    category: "tools",
-    badge: "Premium",
-  },
-  {
-    id: "frame-gold",
-    name: "Golden Frame",
-    description: "Wrap your next critique in an ornate golden gallery frame. A prestigious touch for your feedback card.",
-    cost: 40,
-    icon: Frame,
-    accent: "from-amber-400 to-orange-500",
-    type: "item",
-    value: "frame-gold",
-    category: "cosmetic",
-  },
-  {
-    id: "frame-baroque",
-    name: "Baroque Frame",
-    description: "An elaborate baroque frame with carved details. Make every critique feel like a museum exhibition.",
-    cost: 60,
-    icon: Frame,
-    accent: "from-amber-700 to-yellow-800",
-    type: "item",
-    value: "frame-baroque",
-    category: "cosmetic",
-  },
-  {
-    id: "frame-minimal",
-    name: "Minimal Gallery Frame",
-    description: "A crisp, contemporary white frame for artists who prefer the work to speak for itself.",
-    cost: 30,
-    icon: Frame,
-    accent: "from-slate-300 to-slate-500",
-    type: "item",
-    value: "frame-minimal",
-    category: "cosmetic",
-  },
-  {
-    id: "ambient-sounds",
-    name: "Ambient Studio Sounds",
-    description: "Unlock background ambient audio — gentle brushstrokes, birdsong, or rain — while you create and reflect.",
-    cost: 50,
-    icon: Music,
-    accent: "from-sky-400 to-blue-600",
-    type: "item",
-    value: "ambient-sounds",
-    category: "tools",
-  },
-  {
-    id: "narrator-voice",
-    name: "Warm Narrator Voice",
-    description: "A richer, slower narration voice for read-aloud critiques. Easier on the ears during long sessions.",
-    cost: 45,
-    icon: Volume2,
-    accent: "from-rose-300 to-rose-500",
-    type: "item",
-    value: "narrator-voice",
-    category: "tools",
-  },
-  {
-    id: "critique-spotlight",
-    name: "Critique Spotlight",
-    description: "A dramatic spotlight effect illuminates your artwork during analysis. Makes the review feel cinematic.",
-    cost: 35,
-    icon: Star,
-    accent: "from-yellow-400 to-amber-500",
-    type: "item",
-    value: "critique-spotlight",
-    category: "cosmetic",
-  },
-  {
-    id: "extra-critique",
-    name: "Deep Dive Critique",
-    description: "Unlock an extended, more detailed critique with additional technique recommendations and master studies.",
-    cost: 80,
-    icon: Brush,
-    accent: "from-rose-400 to-pink-600",
-    type: "item",
-    value: "extra-critique",
-    category: "tools",
-    badge: "Best Value",
-  },
-  {
-    id: "colour-analysis",
-    name: "Colour Harmony Report",
-    description: "A dedicated breakdown of your palette — temperature, harmony type, and suggested accents.",
-    cost: 55,
-    icon: Droplet,
-    accent: "from-cyan-400 to-teal-600",
-    type: "item",
-    value: "colour-analysis",
-    category: "tools",
-  },
-  {
-    id: "composition-grid",
-    name: "Composition Grid Overlay",
-    description: "Overlay rule-of-thirds, golden ratio and diagonal guides directly on your uploaded artwork.",
-    cost: 45,
-    icon: Grid3x3,
-    accent: "from-lime-400 to-green-600",
-    type: "item",
-    value: "composition-grid",
-    category: "tools",
-  },
-  {
-    id: "master-study-plan",
-    name: "Master Study Plan",
-    description: "A personalised four-week practice plan built from your critiques and skill level.",
-    cost: 95,
-    icon: BookOpen,
-    accent: "from-orange-400 to-red-600",
-    type: "item",
-    value: "master-study-plan",
-    category: "tools",
-    badge: "Popular",
-  },
-  {
-    id: "palette-generator",
-    name: "Palette Generator",
-    description: "Generate custom colour palettes drawn from your own artwork to reuse in future pieces.",
-    cost: 50,
-    icon: Palette,
-    accent: "from-fuchsia-400 to-purple-600",
-    type: "item",
-    value: "palette-generator",
-    category: "tools",
-  },
-  {
-    id: "portfolio-export",
-    name: "Portfolio Export",
-    description: "Export your gallery and critiques as a shareable, printable portfolio document.",
-    cost: 70,
-    icon: Download,
-    accent: "from-blue-400 to-indigo-600",
-    type: "item",
-    value: "portfolio-export",
-    category: "tools",
-  },
-  {
-    id: "streak-freeze",
-    name: "Streak Freeze",
-    description: "Protect your upload streak for one missed day. Life happens — your progress stays.",
-    cost: 65,
-    icon: Snowflake,
-    accent: "from-sky-300 to-cyan-500",
-    type: "item",
-    value: "streak-freeze",
-    category: "tools",
-  },
-  {
-    id: "sticker-pack-botanical",
-    name: "Botanical Sticker Pack",
-    description: "Pressed flowers, ferns and vines to decorate your critiques and sticker canvas.",
-    cost: 40,
-    icon: Flower2,
-    accent: "from-green-300 to-emerald-600",
-    type: "item",
-    value: "sticker-pack-botanical",
-    category: "cosmetic",
-  },
-  {
-    id: "sticker-pack-celestial",
-    name: "Celestial Sticker Pack",
-    description: "Moons, constellations and comets for dreamers working late into the night.",
-    cost: 55,
-    icon: Sparkles,
-    accent: "from-indigo-400 to-violet-600",
-    type: "item",
-    value: "sticker-pack-celestial",
-    category: "cosmetic",
-  },
-];
+const CATEGORY_LABELS: Record<string, string> = {
+  backgrounds: "Backgrounds", tools: "Tools", boosts: "Boosts", frames: "Frames", stickers: "Stickers",
+  illustration: "Illustration", music: "Music", sfx: "Sound FX", poetry: "Poetry", ceramics: "Ceramics",
+  textiles: "Textiles", photography: "Photography", sculpture: "Sculpture", animation: "Animation",
+};
+const MEDIUM_LABELS: Record<string, string> = {
+  all: "All mediums", visual: "Visual", auditory: "Auditory", literary: "Literary", tactile: "Tactile", functional: "Functional",
+};
+const RARITY_ORDER: Record<string, number> = { common: 0, rare: 1, epic: 2, legendary: 3 };
+const RARITY_STYLE: Record<string, string> = {
+  common: "bg-sand/60 text-muted-brown",
+  rare: "bg-sky-100 text-sky-700",
+  epic: "bg-violet-100 text-violet-700",
+  legendary: "bg-amber-100 text-amber-800",
+};
+const PAGE_SIZE = 24;
 
-const CATEGORIES: { value: Category; label: string }[] = [
-  { value: "all", label: "All Items" },
-  { value: "backgrounds", label: "Backgrounds" },
-  { value: "tools", label: "Tools" },
-  { value: "cosmetic", label: "Cosmetic" },
-];
-
+type SortKey = "featured" | "price-asc" | "price-desc" | "rarity" | "name";
 
 interface TokenShopProps {
   open: boolean;
@@ -287,103 +61,122 @@ interface TokenShopProps {
 
 export default function TokenShop({ open, onClose, onGenerateMasterpiece }: TokenShopProps) {
   const { tokens, purchasedBackgrounds, purchasedItems, activeBackground, purchaseBackground, purchaseItem, setActiveBackground } = useReward();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
-  const [category, setCategory] = useState<Category>("all");
+  const [category, setCategory] = useState("all");
+  const [medium, setMedium] = useState("all");
+  const [rarity, setRarity] = useState("all");
+  const [ownership, setOwnership] = useState<"all" | "owned" | "affordable">("all");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"default" | "price-asc" | "price-desc">("default");
-
+  const [sort, setSort] = useState<SortKey>("featured");
+  const [visible, setVisible] = useState(PAGE_SIZE);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
-  const [coinBurst, setCoinBurst] = useState<number | null>(null);
-  const [pulseId, setPulseId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || products.length) return;
+    setLoading(true);
+    setLoadError(null);
+    supabase
+      .from("shop_products")
+      .select("slug,name,description,cost,category,medium,kind,icon,accent,rarity,badge,featured,sort_order")
+      .order("sort_order", { ascending: true })
+      .range(0, 1999)
+      .then(({ data, error }) => {
+        if (error) setLoadError("Couldn't load the shop. Please try again.");
+        else setProducts((data ?? []) as Product[]);
+        setLoading(false);
+      });
+  }, [open, products.length]);
+
+  useEffect(() => setVisible(PAGE_SIZE), [category, medium, rarity, ownership, query, sort]);
+
+  const isOwned = (p: Product) =>
+    isLiveBg(p) ? purchasedBackgrounds.includes(p.slug as ShopBackground) : purchasedItems.includes(p.slug as ShopItem);
+  const isLiveBg = (p: Product) => p.kind === "background" && LIVE_BACKGROUNDS.includes(p.slug as ShopBackground);
+
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    products.forEach((p) => counts.set(p.category, (counts.get(p.category) ?? 0) + 1));
+    return [...counts.entries()];
+  }, [products]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = products.filter((p) =>
+      (category === "all" || p.category === category) &&
+      (medium === "all" || p.medium === medium) &&
+      (rarity === "all" || p.rarity === rarity) &&
+      (ownership === "all" || (ownership === "owned" ? isOwned(p) : tokens >= p.cost && !isOwned(p))) &&
+      (!q || `${p.name} ${p.description} ${p.category} ${p.medium}`.toLowerCase().includes(q)),
+    );
+    const sorters: Record<SortKey, (a: Product, b: Product) => number> = {
+      featured: (a, b) => Number(b.featured) - Number(a.featured) || a.sort_order - b.sort_order,
+      "price-asc": (a, b) => a.cost - b.cost,
+      "price-desc": (a, b) => b.cost - a.cost,
+      rarity: (a, b) => (RARITY_ORDER[b.rarity] ?? 0) - (RARITY_ORDER[a.rarity] ?? 0) || a.cost - b.cost,
+      name: (a, b) => a.name.localeCompare(b.name),
+    };
+    return list.sort(sorters[sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products, category, medium, rarity, ownership, query, sort, tokens, purchasedItems, purchasedBackgrounds]);
 
   const showToast = (msg: string, type: "success" | "error" = "success") => {
     setToast({ msg, type });
-    if (type === "success") {
-      setCoinBurst(Date.now());
-      setTimeout(() => setCoinBurst(null), 1200);
+    setTimeout(() => setToast(null), 2600);
+  };
+
+  const handlePurchase = (p: Product) => {
+    const owned = isOwned(p);
+    if (isLiveBg(p)) {
+      const bg = p.slug as ShopBackground;
+      if (owned) {
+        const deactivate = activeBackground === bg;
+        setActiveBackground(deactivate ? null : bg);
+        showToast(deactivate ? `${p.name} deactivated` : `${p.name} activated!`);
+      } else if (purchaseBackground(bg, p.cost)) showToast(`${p.name} unlocked! -${p.cost} tokens`);
+      else showToast("Not enough tokens!", "error");
+      return;
     }
-    setTimeout(() => setToast(null), 2800);
-  };
-
-  const handlePurchase = (item: ShopItemDef) => {
-    setPulseId(item.id);
-    setTimeout(() => setPulseId(null), 600);
-    if (item.type === "background") {
-      if (purchasedBackgrounds.includes(item.value as ShopBackground)) {
-        setActiveBackground(activeBackground === item.value as ShopBackground ? null : item.value as ShopBackground);
-        showToast(activeBackground === item.value as ShopBackground ? `${item.name} deactivated` : `${item.name} activated!`);
-      } else if (purchaseBackground(item.value as ShopBackground, item.cost)) {
-        showToast(`${item.name} unlocked! -${item.cost} tokens`);
-      } else {
-        showToast("Not enough tokens!", "error");
-      }
-    } else {
-      if (item.value === "generate-masterpiece") {
-        if (purchasedItems.includes(item.value as ShopItem)) {
-          triggerMasterpiece();
-        } else if (purchaseItem(item.value as ShopItem, item.cost)) {
-          showToast("Masterpiece commissioned!", "success");
-          triggerMasterpiece();
-        } else {
-          showToast("Not enough tokens!", "error");
-        }
-      } else {
-        if (!purchasedItems.includes(item.value as ShopItem)) {
-          if (purchaseItem(item.value as ShopItem, item.cost)) {
-            showToast(`${item.name} unlocked! -${item.cost} tokens`);
-          } else {
-            showToast("Not enough tokens!", "error");
-          }
-        } else {
-          showToast(`${item.name} already owned`, "error");
-        }
-      }
+    if (p.slug === "generate-masterpiece") {
+      if (owned || purchaseItem(p.slug, p.cost)) {
+        setGenerating(true);
+        onGenerateMasterpiece();
+      } else showToast("Not enough tokens!", "error");
+      return;
     }
+    if (owned) return showToast(`${p.name} already owned`, "error");
+    if (purchaseItem(p.slug, p.cost)) showToast(`${p.name} unlocked! -${p.cost} tokens`);
+    else showToast("Not enough tokens!", "error");
   };
-
-  const triggerMasterpiece = () => {
-    setGenerating(true);
-    onGenerateMasterpiece();
-  };
-
-  const q = query.trim().toLowerCase();
-  const filteredItems = SHOP_ITEMS
-    .filter((i) => (category === "all" ? true : i.category === category))
-    .filter((i) => (q ? `${i.name} ${i.description}`.toLowerCase().includes(q) : true))
-    .sort((a, b) =>
-      sort === "price-asc" ? a.cost - b.cost : sort === "price-desc" ? b.cost - a.cost : 0,
-    );
-
 
   if (!open) return null;
 
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div className="absolute inset-0 bg-deep-earth/50 backdrop-blur-sm" />
+  const chip = (active: boolean) =>
+    `text-xs font-semibold rounded-full px-3 py-1.5 whitespace-nowrap transition-all ${
+      active ? "bg-gradient-to-r from-accent-amber to-accent-coral text-white shadow-sticker" : "bg-white/60 text-muted-brown hover:bg-white/90"
+    }`;
+  const selectCls = "bg-white/70 border border-sand/50 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-brown outline-none";
 
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4" onClick={onClose}>
+      <div className="absolute inset-0 bg-deep-earth/50 backdrop-blur-sm" />
       <motion.div
-        initial={{ scale: 0.9, y: 20 }}
+        initial={{ scale: 0.95, y: 20 }}
         animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.95, opacity: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 25 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative bg-cream rounded-3xl shadow-card-warm border border-sand/50 w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col"
+        className="relative bg-cream rounded-3xl shadow-card-warm border border-sand/50 w-full max-w-5xl h-[92vh] overflow-hidden flex flex-col"
       >
-        {/* Header */}
-        <div className="bg-gradient-to-r from-pastel-amber/50 to-pastel-coral/40 px-6 py-5 border-b border-sand/50 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-accent-amber to-accent-coral flex items-center justify-center shadow-sticker">
+        <div className="bg-gradient-to-r from-pastel-amber/50 to-pastel-coral/40 px-4 sm:px-6 py-4 border-b border-sand/50 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-accent-amber to-accent-coral flex items-center justify-center shadow-sticker">
               <Coins size={20} className="text-white" />
             </div>
-            <div>
-              <h2 className="font-display text-lg font-bold text-deep-earth">Token Shop</h2>
-              <p className="text-xs text-muted-brown">Spend your earned tokens to unlock premium features</p>
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-bold text-deep-earth">Atelier Market</h2>
+              <p className="text-xs text-muted-brown truncate">{products.length} items across visual, sound, poetry and craft</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -391,181 +184,118 @@ export default function TokenShop({ open, onClose, onGenerateMasterpiece }: Toke
               <Coins size={14} className="text-accent-amber-deep" />
               <span className="font-bold text-deep-earth text-sm tabular-nums">{tokens}</span>
             </div>
-            <button
-              onClick={onClose}
-              className="text-muted-brown hover:text-deep-earth text-sm font-medium transition-colors"
-              aria-label="Close shop"
-            >
-              Close
-            </button>
+            <button onClick={onClose} className="text-muted-brown hover:text-deep-earth text-sm font-medium" aria-label="Close shop">Close</button>
           </div>
         </div>
 
-        {/* Search + Sort */}
-        <div className="px-6 pt-4 flex flex-wrap items-center gap-2">
-          <div className="flex-1 min-w-[180px] flex items-center gap-2 bg-white/70 border border-sand/50 rounded-full px-3 py-1.5">
+        <div className="px-4 sm:px-6 pt-3 flex flex-wrap items-center gap-2">
+          <div className="flex-1 min-w-[200px] flex items-center gap-2 bg-white/70 border border-sand/50 rounded-full px-3 py-1.5">
             <Search size={14} className="text-muted-brown" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search the shop..."
-              className="flex-1 bg-transparent text-sm text-deep-earth placeholder:text-warm-taupe/60 outline-none"
-              aria-label="Search shop items"
-            />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search glazes, synths, sonnets…" className="flex-1 bg-transparent text-sm text-deep-earth placeholder:text-warm-taupe/60 outline-none" aria-label="Search shop items" />
           </div>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as typeof sort)}
-            className="bg-white/70 border border-sand/50 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-brown outline-none"
-            aria-label="Sort shop items"
-          >
-            <option value="default">Featured</option>
+          <SlidersHorizontal size={14} className="text-muted-brown hidden sm:block" />
+          <select value={medium} onChange={(e) => setMedium(e.target.value)} className={selectCls} aria-label="Filter by medium">
+            {Object.entries(MEDIUM_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <select value={rarity} onChange={(e) => setRarity(e.target.value)} className={selectCls} aria-label="Filter by rarity">
+            <option value="all">Any rarity</option>
+            {Object.keys(RARITY_ORDER).map((r) => <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</option>)}
+          </select>
+          <select value={ownership} onChange={(e) => setOwnership(e.target.value as typeof ownership)} className={selectCls} aria-label="Filter by ownership">
+            <option value="all">All items</option>
+            <option value="affordable">Can afford</option>
+            <option value="owned">Owned</option>
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={selectCls} aria-label="Sort shop items">
+            <option value="featured">Featured</option>
             <option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
+            <option value="rarity">Rarest first</option>
+            <option value="name">A–Z</option>
           </select>
         </div>
 
-        {/* Category Tabs */}
-        <div className="flex flex-wrap gap-2 px-6 pt-3 pb-2 border-b border-sand/30">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.value}
-              onClick={() => setCategory(cat.value)}
-              className={`text-xs font-semibold rounded-full px-3.5 py-1.5 transition-all ${
-                category === cat.value
-                  ? "bg-gradient-to-r from-accent-amber to-accent-coral text-white shadow-sticker"
-                  : "bg-white/50 text-muted-brown hover:bg-white/80"
-              }`}
-            >
-              {cat.label}
+        <div className="flex gap-2 px-4 sm:px-6 py-3 border-b border-sand/30 overflow-x-auto scroll-warm">
+          <button onClick={() => setCategory("all")} className={chip(category === "all")}>All · {products.length}</button>
+          {categories.map(([c, n]) => (
+            <button key={c} onClick={() => setCategory(c)} className={chip(category === c)}>
+              {CATEGORY_LABELS[c] ?? c} · {n}
             </button>
           ))}
-          <span className="ml-auto self-center text-[11px] text-muted-brown">
-            {filteredItems.length} item{filteredItems.length === 1 ? "" : "s"}
-          </span>
         </div>
 
-
-        {/* Items */}
-        <div className="overflow-y-auto scroll-warm p-6 space-y-3">
-          {filteredItems.map((item) => {
-            const isBg = item.type === "background";
-            const bgValue = item.value as ShopBackground;
-            const itemValue = item.value as ShopItem;
-            const isPurchased = isBg ? purchasedBackgrounds.includes(bgValue) : purchasedItems.includes(itemValue);
-            const isActive = isBg && activeBackground === bgValue;
-            const canAfford = tokens >= item.cost;
-            const disabled = !isPurchased && !canAfford;
-            const Icon = item.icon;
-            const isMasterpiece = item.value === "generate-masterpiece";
-
-            return (
-              <motion.div
-                key={item.id}
-                layout
-                className={`relative bg-white/70 rounded-2xl border-2 p-4 transition-all duration-200 ${
-                  isActive ? "border-accent-sage shadow-glow-sage" : isPurchased ? "border-accent-sage/40" : disabled ? "border-sand/40 opacity-60" : "border-sand/50 hover:border-accent-amber/40"
-                }`}
-              >
-                {item.badge && (
-                  <div className="absolute -top-2 right-3 bg-gradient-to-r from-accent-rose to-accent-coral text-white text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full shadow-sticker">
-                    {item.badge}
-                  </div>
-                )}
-                <div className="flex items-start gap-4">
-                  <div className={`flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${item.accent} flex items-center justify-center shadow-sticker`}>
-                    <Icon size={24} className="text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-display font-bold text-deep-earth text-base">{item.name}</h3>
-                    <p className="text-sm text-muted-brown leading-relaxed mt-0.5">{item.description}</p>
-
-                    <div className="flex items-center justify-between mt-3">
-                      <div className="flex items-center gap-1.5">
-                        <Coins size={14} className="text-accent-amber-deep" />
-                        <span className="font-semibold text-deep-earth text-sm">{item.cost} tokens</span>
+        <div className="flex-1 overflow-y-auto scroll-warm p-4 sm:p-6">
+          {loading && <div className="flex justify-center py-16 text-muted-brown"><Loader2 className="animate-spin" /></div>}
+          {loadError && <p className="text-center text-sm text-accent-coral py-10">{loadError}</p>}
+          {!loading && !loadError && filtered.length === 0 && (
+            <p className="text-center text-sm text-muted-brown py-16">No items match those filters.</p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {filtered.slice(0, visible).map((p) => {
+              const owned = isOwned(p);
+              const active = isLiveBg(p) && activeBackground === p.slug;
+              const disabled = !owned && tokens < p.cost;
+              const Icon = ICONS[p.icon] ?? Sparkles;
+              const isMasterpiece = p.slug === "generate-masterpiece";
+              return (
+                <div key={p.slug} className={`relative bg-white/70 rounded-2xl border-2 p-4 flex flex-col transition-all ${
+                  active ? "border-accent-sage shadow-glow-sage" : owned ? "border-accent-sage/40" : disabled ? "border-sand/40 opacity-70" : "border-sand/50 hover:border-accent-amber/50 hover:-translate-y-0.5"
+                }`}>
+                  {p.badge && (
+                    <div className="absolute -top-2 right-3 bg-gradient-to-r from-accent-rose to-accent-coral text-white text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full shadow-sticker">{p.badge}</div>
+                  )}
+                  <div className="flex items-start gap-3">
+                    <div className={`shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br ${p.accent} flex items-center justify-center shadow-sticker`}>
+                      <Icon size={22} className="text-white" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-display font-bold text-deep-earth text-sm leading-tight">{p.name}</h3>
+                      <div className="flex gap-1 mt-1">
+                        <span className={`text-[9px] uppercase font-bold tracking-wide rounded-full px-1.5 py-0.5 ${RARITY_STYLE[p.rarity] ?? RARITY_STYLE.common}`}>{p.rarity}</span>
+                        <span className="text-[9px] uppercase font-bold tracking-wide rounded-full px-1.5 py-0.5 bg-white text-muted-brown border border-sand/50">{CATEGORY_LABELS[p.category] ?? p.category}</span>
                       </div>
-
-                      {isPurchased ? (
-                        isMasterpiece ? (
-                          <button
-                            onClick={() => handlePurchase(item)}
-                            className={`inline-flex items-center gap-1.5 text-sm font-medium rounded-full px-4 py-2 bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white hover:shadow-glow-rose transition-all ${pulseId === item.id ? 'animate-pulse-soft scale-110' : ''}`}
-                          >
-                            <Sparkles size={14} /> Generate
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handlePurchase(item)}
-                            className={`inline-flex items-center gap-1.5 text-sm font-medium rounded-full px-4 py-2 transition-all ${
-                              isActive
-                                ? "bg-accent-sage text-white"
-                                : "bg-pastel-sage/40 text-accent-sage hover:bg-pastel-sage/60"
-                            } ${pulseId === item.id ? 'scale-110' : ''}`}
-                          >
-                            {isActive ? (<><Check size={14} /> Active</>) : isBg ? (<><Sparkles size={14} /> Activate</>) : (<><Check size={14} /> Owned</>)}
-                          </button>
-                        )
-                      ) : isMasterpiece && generating ? (
-                        <div className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-brown px-4 py-2">
-                          <Loader2 size={14} className="animate-spin" /> Generating...
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => handlePurchase(item)}
-                          disabled={disabled}
-                          className={`inline-flex items-center gap-1.5 text-sm font-medium rounded-full px-4 py-2 transition-all ${
-                            disabled
-                              ? "bg-sand/40 text-warm-taupe cursor-not-allowed"
-                              : "bg-gradient-to-r from-accent-amber to-accent-coral text-white hover:shadow-glow-amber"
-                          } ${pulseId === item.id ? 'scale-110' : ''}`}
-                        >
-                          {disabled ? <><Lock size={14} /> Locked</> : <><Coins size={14} /> Purchase</>}
-                        </button>
-                      )}
                     </div>
                   </div>
+                  <p className="text-xs text-muted-brown leading-relaxed mt-2 flex-1">{p.description}</p>
+                  <div className="flex items-center justify-between mt-3">
+                    <div className="flex items-center gap-1">
+                      <Coins size={13} className="text-accent-amber-deep" />
+                      <span className="font-bold text-deep-earth text-sm tabular-nums">{p.cost}</span>
+                    </div>
+                    <button
+                      onClick={() => handlePurchase(p)}
+                      disabled={disabled || (isMasterpiece && generating)}
+                      className={`text-xs font-semibold rounded-full px-3 py-1.5 flex items-center gap-1 transition-all ${
+                        owned ? "bg-accent-sage/15 text-accent-sage-deep" : disabled ? "bg-sand/40 text-warm-taupe cursor-not-allowed" : "bg-gradient-to-r from-accent-amber to-accent-coral text-white shadow-sticker hover:scale-105"
+                      }`}
+                    >
+                      {isMasterpiece && generating ? <><Loader2 size={12} className="animate-spin" /> Creating</>
+                        : isLiveBg(p) && owned ? (active ? <><Check size={12} /> Active</> : "Activate")
+                        : isMasterpiece && owned ? <><Wand2 size={12} /> Generate</>
+                        : owned ? <><Check size={12} /> Owned</>
+                        : disabled ? <><Lock size={12} /> Locked</>
+                        : "Buy"}
+                    </button>
+                  </div>
                 </div>
-              </motion.div>
-            );
-          })}
+              );
+            })}
+          </div>
+          {visible < filtered.length && (
+            <div className="flex justify-center mt-5">
+              <button onClick={() => setVisible((v) => v + PAGE_SIZE)} className={chip(false) + " border border-sand/60"}>
+                Show more ({filtered.length - visible} left)
+              </button>
+            </div>
+          )}
         </div>
-      </motion.div>
 
-      <AnimatePresence>
         {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.7 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.8 }}
-            transition={{ type: "spring", stiffness: 400, damping: 20 }}
-            className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[60] font-bold px-6 py-3.5 rounded-full text-sm whitespace-nowrap shadow-2xl ${
-              toast.type === "success"
-                ? "bg-gradient-to-r from-accent-amber via-accent-coral to-accent-rose text-white shadow-glow-amber"
-                : "bg-gradient-to-r from-accent-rose to-accent-coral text-white"
-            }`}
-          >
-            <span className="relative z-10">{toast.msg}</span>
-            {coinBurst && toast.type === "success" && (
-              <div className="absolute inset-0 pointer-events-none">
-                {[...Array(8)].map((_, i) => {
-                  const angle = (i / 8) * Math.PI * 2;
-                  const dist = 60 + Math.random() * 40;
-                  return (
-                    <motion.div
-                      key={`${coinBurst}-${i}`}
-                      initial={{ opacity: 1, x: 0, y: 0, scale: 0.5 }}
-                      animate={{ opacity: 0, x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, scale: 1.2 }}
-                      transition={{ duration: 1, ease: "easeOut" }}
-                      className="absolute top-1/2 left-1/2 w-4 h-4 -ml-2 -mt-2 rounded-full bg-accent-amber shadow-glow-amber"
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </motion.div>
+          <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full px-4 py-2 text-sm font-semibold shadow-card-warm ${
+            toast.type === "success" ? "bg-accent-sage text-white" : "bg-accent-coral text-white"
+          }`}>{toast.msg}</div>
         )}
-      </AnimatePresence>
+      </motion.div>
     </motion.div>
   );
 }
