@@ -18,6 +18,7 @@ import PremiumBackground from "@/components/PremiumBackground";
 import AmbientFX from "@/components/AmbientFX";
 
 import TokenShop from "@/components/TokenShop";
+import Leaderboard from "@/components/Leaderboard";
 import PreferredMediumSelector from "@/components/PreferredMediumSelector";
 import MasterpieceModal from "@/components/MasterpieceModal";
 import Portfolio from "@/components/Portfolio";
@@ -107,6 +108,7 @@ function AppContent() {
   const [preview, setPreview] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisState>(INITIAL_STATE);
   const [shopOpen, setShopOpen] = useState(false);
+  const [ranksOpen, setRanksOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [stickerCanvasOpen, setStickerCanvasOpen] = useState(false);
   const [masterpiece, setMasterpiece] = useState<MasterpieceState>(INITIAL_MASTERPIECE);
@@ -445,6 +447,14 @@ function AppContent() {
                 {mounted && hasWorkspaceContent && (
                   <span className="w-1.5 h-1.5 rounded-full bg-accent-amber" />
                 )}
+              </button>
+              <button
+                onClick={() => setRanksOpen(true)}
+                className="inline-flex items-center gap-1.5 bg-white/70 border border-sand/50 text-deep-earth text-xs font-semibold rounded-full px-3.5 py-2 shadow-card-soft hover:shadow-glow-amber transition-all"
+                aria-label="Open leaderboard"
+              >
+                <Trophy size={14} className="text-accent-amber-deep" />
+                <span className="hidden sm:inline">Ranks</span>
               </button>
               <button
                 onClick={() => setShopOpen(true)}
@@ -813,6 +823,7 @@ function AppContent() {
         />
       </AnimatePresence>
 
+      <Leaderboard open={ranksOpen} onClose={() => setRanksOpen(false)} />
       <WorkspacePanel open={workspaceOpen} onClose={() => setWorkspaceOpen(false)} />
 
 

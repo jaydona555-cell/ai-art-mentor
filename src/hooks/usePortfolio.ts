@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase, ARTWORKS_BUCKET } from "@/lib/supabase";
 import type { SkillLevel, CritiquePin } from "@/lib/scoring";
+import { isVideoFile } from "@/lib/image-utils";
 import type { Json } from "@/integrations/supabase/types";
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 7;
@@ -24,6 +25,7 @@ export interface PortfolioEntry {
   medium_match: boolean;
   is_analog: boolean;
   experimentation_level: "high" | "medium" | "low";
+  media_type?: string;
   created_at: string;
 }
 
@@ -94,6 +96,7 @@ export function usePortfolio() {
             medium_match: entry.mediumMatch,
             is_analog: entry.isAnalog,
             experimentation_level: entry.experimentationLevel,
+            media_type: isVideoFile(entry.file) ? "video" : "image",
           })
           .select()
           .single();

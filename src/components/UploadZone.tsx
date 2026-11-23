@@ -18,7 +18,7 @@ export default function UploadZone({ onImageSelected, preview, onClear, disabled
   const handleFile = useCallback(
     (file: File) => {
       if (!isImageFile(file)) {
-        setFormatError("That file isn't an image. Try PNG, JPG, GIF, WEBP, SVG, BMP, TIFF, AVIF or HEIC.");
+        setFormatError("That file type isn't supported. Try an image (PNG, JPG, WEBP, SVG, HEIC…) or a video (MP4, WEBM, MOV).");
         return;
       }
       setFormatError(null);
@@ -146,7 +146,7 @@ export default function UploadZone({ onImageSelected, preview, onClear, disabled
               or <span className="text-accent-amber-deep font-medium underline underline-offset-2">browse to upload</span>
             </p>
             <p className="text-warm-taupe/70 text-xs mt-3">
-              Supports PNG, JPG, GIF, WEBP, SVG, BMP, TIFF, AVIF & HEIC
+              Images (PNG, JPG, WEBP, SVG, HEIC…) and videos (MP4, WEBM, MOV)
             </p>
             {formatError && <p className="text-accent-rose text-xs mt-2">{formatError}</p>}
           </div>

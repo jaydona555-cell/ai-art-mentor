@@ -95,12 +95,16 @@ export default function Portfolio({ entries, loading, error, onDelete }: Portfol
               className="group relative rounded-2xl overflow-hidden border border-sand/40 shadow-card-soft hover:shadow-card-warm transition-all duration-200 bg-cream"
             >
               <div className="aspect-square overflow-hidden bg-sand/20">
+                {entry.media_type === "video" ? (
+                  <video src={entry.image_url} muted loop playsInline preload="metadata" onMouseEnter={(e) => e.currentTarget.play()} onMouseLeave={(e) => e.currentTarget.pause()} className="w-full h-full object-cover" />
+                ) : (
                 <img
                   src={entry.image_url}
                   alt="Portfolio artwork"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                 />
+                )}
               </div>
               <div className="p-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -205,12 +209,16 @@ export default function Portfolio({ entries, loading, error, onDelete }: Portfol
                 <div className="grid md:grid-cols-2 gap-0">
                   <div className="relative bg-deep-earth/5 p-4 flex items-center justify-center">
                     <div className="relative max-w-full">
+                      {selected.media_type === "video" ? (
+                        <video src={selected.image_url} controls playsInline className="max-w-full max-h-[50vh] md:max-h-[60vh] rounded-xl shadow-card-soft" />
+                      ) : (
                       <img
                         src={selected.image_url}
                         alt="Portfolio artwork detail"
                         className="max-w-full max-h-[50vh] md:max-h-[60vh] object-contain rounded-xl shadow-card-soft"
                       />
-                      {selected.critique_pins.length > 0 && (
+                      )}
+                      {selected.media_type !== "video" && selected.critique_pins.length > 0 && (
                         <CritiquePinsOverlay pins={selected.critique_pins} />
                       )}
                     </div>

@@ -1,3 +1,5 @@
+import { supabase } from "@/lib/supabase";
+import { getDeviceId } from "@/lib/device";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 
 export type StickerPack = "starter" | "nature" | "cosmic";
@@ -170,6 +172,50 @@ export function RewardProvider({ children }: { children: ReactNode }) {
       // ignore
     }
   }, [state.tokens, state.totalEarned, state.purchasedBackgrounds, state.purchasedItems, state.activeBackground]);
+
+  // Cloud backup: restore if the cloud copy is further along, then keep it in sync.
+  const cloudReady = useRef(false);
+  useEffect(() => {
+    if (!hydratedReady) return;
+    let cancelled = false;
+    supabase.from("player_profiles").select("state,total_earned").eq("device_id", getDeviceId()).maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        const s = (data?.state ?? null) as Partial<RewardState> | null;
+        if (s && (data!.total_earned ?? 0) > 0) {
+          setState((prev) => prev.totalEarned >= (data!.total_earned ?? 0) ? prev : {
+            ...prev,
+            tokens: s.tokens ?? prev.tokens,
+            totalEarned: data!.total_earned,
+            unlocks: computeUnlocks(data!.total_earned),
+            purchasedBackgrounds: s.purchasedBackgrounds ?? prev.purchasedBackgrounds,
+            purchasedItems: s.purchasedItems ?? prev.purchasedItems,
+            activeBackground: s.activeBackground ?? prev.activeBackground,
+          });
+        }
+        cloudReady.current = true;
+      });
+    return () => { cancelled = true; };
+  }, [hydratedReady]);
+
+  useEffect(() => {
+    if (!hydratedReady || !cloudReady.current) return;
+    const t = setTimeout(() => {
+      supabase.from("player_profiles").upsert({
+        device_id: getDeviceId(),
+        tokens: state.tokens,
+        total_earned: state.totalEarned,
+        state: {
+          tokens: state.tokens,
+          purchasedBackgrounds: state.purchasedBackgrounds,
+          purchasedItems: state.purchasedItems,
+          activeBackground: state.activeBackground,
+        },
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "device_id" }).then(() => {});
+    }, 800);
+    return () => clearTimeout(t);
+  }, [hydratedReady, state.tokens, state.totalEarned, state.purchasedBackgrounds, state.purchasedItems, state.activeBackground]);
 
   const addTokens = useCallback((amount: number, _reason: string) => {
     if (amount <= 0) return;
