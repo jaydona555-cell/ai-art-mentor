@@ -19,17 +19,18 @@ export type Database = {
           created_at: string
           device_id: string
           display_name: string
-          state: Json
+          state: NonNullable<Json>
           submissions: number
           tokens: number
           total_earned: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: string
           display_name?: string
-          state?: Json
+          state?: NonNullable<Json>
           submissions?: number
           tokens?: number
           total_earned?: number
@@ -39,7 +40,7 @@ export type Database = {
           created_at?: string
           device_id?: string
           display_name?: string
-          state?: Json
+          state?: NonNullable<Json>
           submissions?: number
           tokens?: number
           total_earned?: number
@@ -50,7 +51,7 @@ export type Database = {
       portfolio_entries: {
         Row: {
           created_at: string
-          critique_pins: Json
+          critique_pins: NonNullable<Json>
           experimentation_level: string
           feedback: string
           id: string
@@ -63,9 +64,10 @@ export type Database = {
           skill_level: string
           tokens_earned: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          critique_pins?: Json
+          critique_pins?: NonNullable<Json>
           experimentation_level?: string
           feedback?: string
           id?: string
@@ -80,7 +82,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          critique_pins?: Json
+          critique_pins?: NonNullable<Json>
           experimentation_level?: string
           feedback?: string
           id?: string
@@ -113,6 +115,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           accent?: string
           badge?: string | null
