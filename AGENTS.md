@@ -12,3 +12,4 @@
 - Shop catalog lives in the `shop_products` table, not code; add items with data inserts. Why: catalog must scale to hundreds of items.
 - Without accounts, progress is keyed by a per-browser device id (`src/lib/device.ts`) and backed up to `player_profiles`; localStorage is a cache. Why: browser storage alone was getting wiped.
 - Context providers must gate localStorage writes on a `useState` hydration flag, never a ref set in the load effect. Why: the ref pattern saved defaults over stored data on every load.
+- AI lesson generation lives in `src/routes/api/lessons.ts` using the AI Gateway SDK; finished videos are uploaded to app storage and lesson metadata is cached locally. Why: AI keys stay server-side and completed videos remain playable after the provider's temporary copy expires.

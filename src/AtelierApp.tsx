@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Palette, Sparkles, AlertCircle, RotateCcw, Coins, ShieldAlert, Award, Store, FlaskConical, Hand, GalleryHorizontalEnd, ImagePlus, Accessibility, Trophy, Brain, Focus, Layers, Sticker as StickerIcon, NotebookPen } from "lucide-react";
+import { Palette, Sparkles, AlertCircle, RotateCcw, Coins, ShieldAlert, Award, Store, FlaskConical, Hand, GalleryHorizontalEnd, ImagePlus, Accessibility, Trophy, Brain, Focus, Layers, Sticker as StickerIcon, NotebookPen, Video } from "lucide-react";
 
 import UploadZone from "@/components/UploadZone";
 import LoadingAnalysis from "@/components/LoadingAnalysis";
@@ -40,6 +40,7 @@ import { AchievementProvider, useAchievements, streakBonusTokens } from "@/conte
 import { LearningProfileProvider, useLearningProfile, buildProfilePromptString } from "@/context/LearningProfileContext";
 import { WorkspaceProvider, useWorkspace } from "@/context/WorkspaceContext";
 import WorkspacePanel from "@/components/WorkspacePanel";
+import LessonStudio from "@/components/LessonStudio";
 import { usePortfolio } from "@/hooks/usePortfolio";
 import { postAnalyze } from "@/lib/api-client";
 import { normalizeImage } from "@/lib/image-utils";
@@ -110,6 +111,7 @@ function AppContent() {
   const [shopOpen, setShopOpen] = useState(false);
   const [ranksOpen, setRanksOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [lessonOpen, setLessonOpen] = useState(false);
   const [stickerCanvasOpen, setStickerCanvasOpen] = useState(false);
   const [masterpiece, setMasterpiece] = useState<MasterpieceState>(INITIAL_MASTERPIECE);
   const [lastImageBase64, setLastImageBase64] = useState<string | null>(null);
@@ -434,6 +436,18 @@ function AppContent() {
                 <span className="hidden sm:inline">Stickers</span>
               </button>
               <button
+                onClick={() => setLessonOpen(true)}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-3.5 py-2 transition-all ${
+                  isWinter
+                    ? "bg-white/20 text-cream hover:bg-white/30"
+                    : "bg-white/60 text-deep-earth hover:bg-white/80 border border-sand/40"
+                }`}
+                aria-label="Open AI video lessons"
+              >
+                <Video size={14} />
+                <span className="hidden sm:inline">Lessons</span>
+              </button>
+              <button
                 onClick={() => setWorkspaceOpen(true)}
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-3.5 py-2 transition-all ${
                   isWinter
@@ -700,6 +714,13 @@ function AppContent() {
                           {stepByStep ? "Reading mode on" : "Read step-by-step"}
                         </button>
                         <button
+                          onClick={() => setLessonOpen(true)}
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium bg-gradient-to-r from-accent-sky to-accent-lavender text-cream border border-accent-sky/30 shadow-sticker transition-all"
+                        >
+                          <Video size={12} />
+                          Create video lesson
+                        </button>
+                        <button
                           onClick={() => setFocusMode(true)}
                           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium bg-white/60 text-deep-earth border border-sand/40 hover:bg-white/80 transition-all"
                         >
@@ -824,6 +845,18 @@ function AppContent() {
       </AnimatePresence>
 
       <Leaderboard open={ranksOpen} onClose={() => setRanksOpen(false)} />
+      <AnimatePresence>
+        <LessonStudio
+          open={lessonOpen}
+          onClose={() => setLessonOpen(false)}
+          artworkBase64={imagePayload?.base64 ?? lastImageBase64}
+          artworkMimeType={imagePayload?.mimeType ?? "image/png"}
+          critique={analysis.feedback}
+          medium={medium}
+          profilePrompt={profilePromptString}
+          notes={notes}
+        />
+      </AnimatePresence>
       <WorkspacePanel open={workspaceOpen} onClose={() => setWorkspaceOpen(false)} />
 
 

@@ -91,7 +91,7 @@ export function usePortfolio() {
             skill_level: entry.skillLevel,
             tokens_earned: entry.tokensEarned,
             feedback: entry.feedback,
-            critique_pins: entry.critiquePins as unknown as Json,
+            critique_pins: entry.critiquePins as unknown as NonNullable<Json>,
             medium: entry.medium,
             medium_match: entry.mediumMatch,
             is_analog: entry.isAnalog,

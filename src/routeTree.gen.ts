@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAnalyzeArtworkRouteImport } from './routes/api/analyze-artwork'
+import { Route as ApiLessonsRouteImport } from './routes/api/lessons'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const ApiAnalyzeArtworkRoute = ApiAnalyzeArtworkRouteImport.update({
   path: '/api/analyze-artwork',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLessonsRoute = ApiLessonsRouteImport.update({
+  id: '/api/lessons',
+  path: '/api/lessons',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/analyze-artwork': typeof ApiAnalyzeArtworkRoute
+  '/api/lessons': typeof ApiLessonsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/analyze-artwork': typeof ApiAnalyzeArtworkRoute
+  '/api/lessons': typeof ApiLessonsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/analyze-artwork': typeof ApiAnalyzeArtworkRoute
+  '/api/lessons': typeof ApiLessonsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/analyze-artwork'
+  fullPaths: '/' | '/api/analyze-artwork' | '/api/lessons'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/analyze-artwork'
-  id: '__root__' | '/' | '/api/analyze-artwork'
+  to: '/' | '/api/analyze-artwork' | '/api/lessons'
+  id: '__root__' | '/' | '/api/analyze-artwork' | '/api/lessons'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAnalyzeArtworkRoute: typeof ApiAnalyzeArtworkRoute
+  ApiLessonsRoute: typeof ApiLessonsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeArtworkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lessons': {
+      id: '/api/lessons'
+      path: '/api/lessons'
+      fullPath: '/api/lessons'
+      preLoaderRoute: typeof ApiLessonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAnalyzeArtworkRoute: ApiAnalyzeArtworkRoute,
+  ApiLessonsRoute: ApiLessonsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

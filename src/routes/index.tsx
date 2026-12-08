@@ -8,13 +8,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Upload your artwork and get warm, personalised AI critique, skill scoring, tokens, stickers and a growing portfolio.",
+          "Upload artwork for personalised AI critique, then learn with hands-on video lessons, practice steps, quizzes, tokens and a growing portfolio.",
       },
       { property: "og:title", content: "Atelier — AI Art Teacher & Creative Coach" },
       {
         property: "og:description",
         content:
-          "Upload your artwork and get warm, personalised AI critique, skill scoring, tokens, stickers and a growing portfolio.",
+          "Upload artwork for personalised AI critique, then learn with hands-on video lessons, practice steps, quizzes, tokens and a growing portfolio.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
