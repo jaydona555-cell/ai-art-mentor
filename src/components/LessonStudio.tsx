@@ -734,7 +734,7 @@ export default function LessonStudio({
                                 <span
                                   className={`block font-semibold text-sm ${done ? "text-accent-sage" : "text-deep-earth"}`}
                                 >
-                                  {index + 1}. {step.title}
+                                  {index + 1}. {step.title.replace(/^\s*\d+[.)]\s*/, "")}
                                 </span>
                                 <span className="block text-sm text-muted-brown leading-relaxed mt-1.5">
                                   {step.instruction}

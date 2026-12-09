@@ -242,22 +242,23 @@ async function createVideo(body: z.infer<typeof requestSchema>) {
   if (!body.videoPrompt)
     return json({ error: "The lesson is missing its video instructions." }, 400);
 
+  const guidance =
+    "Create a physically realistic, safe, hands-on art demonstration. Show only the artist's hands, tools and work surface in one continuous close-up shot. Use clear deliberate movements and soft studio lighting. Do not add captions, logos, faces, narration or branded characters.";
+  const prompt = `${guidance}\n\n${body.videoPrompt}`;
   const input = body.artworkBase64
     ? [
-        { type: "text" as const, text: body.videoPrompt },
+        { type: "text" as const, text: prompt },
         {
           type: "image" as const,
           data: body.artworkBase64,
           mime_type: body.artworkMimeType || "image/png",
         },
       ]
-    : body.videoPrompt;
+    : prompt;
 
   const job = await generateVideo({
     model: "google/gemini-omni-1.2-flash",
     input,
-    system_instruction:
-      "Create a physically realistic, safe, hands-on art demonstration. Show only the artist's hands, tools and work surface in one continuous close-up shot. Use clear deliberate movements and soft studio lighting. Do not add captions, logos, faces, narration or branded characters.",
     response_format: {
       type: "video",
       duration: "8s",
