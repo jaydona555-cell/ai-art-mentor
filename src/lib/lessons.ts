@@ -37,7 +37,10 @@ export interface SavedLesson extends LessonPlan {
   quizCompleted?: boolean;
 }
 
-export function lessonQuizScore(lesson: Pick<LessonPlan, "quiz">, answers: Record<number, number>): number {
+export function lessonQuizScore(
+  lesson: Pick<LessonPlan, "quiz">,
+  answers: Record<number, number>,
+): number {
   return lesson.quiz.reduce(
     (score, question, index) => score + (answers[index] === question.correctIndex ? 1 : 0),
     0,

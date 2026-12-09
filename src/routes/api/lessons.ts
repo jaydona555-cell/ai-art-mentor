@@ -45,7 +45,10 @@ const requestSchema = z.object({
   mode: z.enum(["plan", "video"]),
   topic: z.string().trim().max(300).optional(),
   artworkBase64: z.string().max(15_000_000).optional(),
-  artworkMimeType: z.string().regex(/^image\/[a-zA-Z0-9.+-]+$/).optional(),
+  artworkMimeType: z
+    .string()
+    .regex(/^image\/[a-zA-Z0-9.+-]+$/)
+    .optional(),
   critique: z.string().max(12_000).optional(),
   notes: z.string().max(4000).optional(),
   profilePrompt: z.string().max(6000).optional(),
@@ -102,7 +105,16 @@ const jsonSchema = {
     },
     videoPrompt: { type: "string" },
   },
-  required: ["title", "summary", "difficulty", "duration", "materials", "steps", "quiz", "videoPrompt"],
+  required: [
+    "title",
+    "summary",
+    "difficulty",
+    "duration",
+    "materials",
+    "steps",
+    "quiz",
+    "videoPrompt",
+  ],
 } as const;
 
 function json(body: unknown, status = 200) {
@@ -123,18 +135,35 @@ function errorResponse(error: unknown) {
       return json({ error: "AI credits need to be topped up before creating this lesson." }, 402);
     }
     if (error instanceof RateLimitError) {
-      return json({ error: "The AI studio is busy. Wait a moment, then try again without losing your lesson." }, 429);
+      return json(
+        {
+          error: "The AI studio is busy. Wait a moment, then try again without losing your lesson.",
+        },
+        429,
+      );
     }
     if (error instanceof PermissionDeniedError) {
-      return json({ error: "This AI lesson model is not currently available for the workspace." }, 403);
+      return json(
+        { error: "This AI lesson model is not currently available for the workspace." },
+        403,
+      );
     }
     if (error instanceof RequestRejectedError) {
-      return json({ error: "The lesson request could not be used. Try a simpler art topic or image." }, 400);
+      return json(
+        { error: "The lesson request could not be used. Try a simpler art topic or image." },
+        400,
+      );
     }
     if (error.outcome === "unknown") {
-      return json({ error: "The AI may still be working. Reopen this lesson before trying again." }, 502);
+      return json(
+        { error: "The AI may still be working. Reopen this lesson before trying again." },
+        502,
+      );
     }
-    return json({ error: "The AI could not complete that step. Your lesson and answers are still saved." }, 502);
+    return json(
+      { error: "The AI could not complete that step. Your lesson and answers are still saved." },
+      502,
+    );
   }
 
   console.error("[lessons] unexpected error", error);
@@ -142,14 +171,17 @@ function errorResponse(error: unknown) {
 }
 
 async function createLessonPlan(body: z.infer<typeof requestSchema>) {
-  const topic = body.topic?.trim() || "Create a hands-on lesson that helps me improve this artwork.";
+  const topic =
+    body.topic?.trim() || "Create a hands-on lesson that helps me improve this artwork.";
   const context = [
     `LESSON GOAL: ${topic}`,
     body.medium && body.medium !== "none" ? `MEDIUM: ${body.medium.replace(/-/g, " ")}` : "",
     body.critique ? `CURRENT ART CRITIQUE:\n${body.critique}` : "",
     body.notes?.trim() ? `STUDENT NOTES:\n${body.notes.trim()}` : "",
     body.profilePrompt ? `LEARNING NEEDS: ${body.profilePrompt}` : "",
-  ].filter(Boolean).join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   const content: Array<
     | { type: "input_text"; text: string }
@@ -193,8 +225,10 @@ async function createLessonPlan(body: z.infer<typeof requestSchema>) {
     if (event.type === "response.refusal.delta") refusal += event.delta;
   }
 
-  if (refusal) return json({ error: "The AI could not create that lesson. Try a different art topic." }, 400);
-  if (!output.trim()) return json({ error: "The AI returned an empty lesson. Please try again." }, 502);
+  if (refusal)
+    return json({ error: "The AI could not create that lesson. Try a different art topic." }, 400);
+  if (!output.trim())
+    return json({ error: "The AI returned an empty lesson. Please try again." }, 502);
 
   try {
     return json({ lesson: lessonSchema.parse(JSON.parse(output)) });
@@ -205,7 +239,8 @@ async function createLessonPlan(body: z.infer<typeof requestSchema>) {
 }
 
 async function createVideo(body: z.infer<typeof requestSchema>) {
-  if (!body.videoPrompt) return json({ error: "The lesson is missing its video instructions." }, 400);
+  if (!body.videoPrompt)
+    return json({ error: "The lesson is missing its video instructions." }, 400);
 
   const input = body.artworkBase64
     ? [
@@ -237,7 +272,8 @@ async function createVideo(body: z.infer<typeof requestSchema>) {
 async function handlePost({ request }: { request: Request }) {
   try {
     const parsed = requestSchema.safeParse(await request.json());
-    if (!parsed.success) return json({ error: "Please provide a valid lesson topic or artwork." }, 400);
+    if (!parsed.success)
+      return json({ error: "Please provide a valid lesson topic or artwork." }, 400);
     const body = parsed.data;
 
     if (body.mode === "plan") {
@@ -255,7 +291,10 @@ async function handlePost({ request }: { request: Request }) {
 async function handleGet({ request }: { request: Request }) {
   try {
     const url = new URL(request.url);
-    const jobId = z.string().regex(/^[a-zA-Z0-9._:-]{3,200}$/).parse(url.searchParams.get("jobId"));
+    const jobId = z
+      .string()
+      .regex(/^[a-zA-Z0-9._:-]{3,200}$/)
+      .parse(url.searchParams.get("jobId"));
     const shouldDownload = url.searchParams.get("download") === "1";
     const job = jobSchema.parse(await getVideo(jobId));
 
@@ -267,7 +306,8 @@ async function handleGet({ request }: { request: Request }) {
 
     return json({ job });
   } catch (error) {
-    if (error instanceof z.ZodError) return json({ error: "That video job could not be found." }, 400);
+    if (error instanceof z.ZodError)
+      return json({ error: "That video job could not be found." }, 400);
     return errorResponse(error);
   }
 }
